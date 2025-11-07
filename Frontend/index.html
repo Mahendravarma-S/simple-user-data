@@ -2,9 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Simple User Form</title>
-
-  <!-- Internal CSS -->
   <style>
     body {
       font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
@@ -21,7 +20,8 @@
       padding: 30px 40px;
       border-radius: 12px;
       box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-      width: 320px;
+      width: 90%;
+      max-width: 400px;
       text-align: center;
     }
 
@@ -67,6 +67,7 @@
   </style>
 </head>
 <body>
+
   <div class="container">
     <h2>Enter Your Details</h2>
     <form id="userForm">
@@ -74,10 +75,52 @@
       <input type="email" id="email" placeholder="Email" required /><br>
       <button type="submit">Save</button>
     </form>
-
     <p id="message"></p>
   </div>
 
-  <script src="script.js"></script>
+  <script>
+    document.getElementById("userForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+
+      // Replace <YOUR-BACKEND-IP> with your backend EC2 private IP
+      const backendUrl = "http://<YOUR-BACKEND-IP>:3000/api/save";
+
+      const messageEl = document.getElementById("message");
+      messageEl.style.color = "black";
+      messageEl.textContent = "Submitting...";
+
+      console.log("Submitting user:", { name, email });
+
+      try {
+        const response = await fetch(backendUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log("Response from backend:", data);
+
+        messageEl.textContent = data.message || data.error || "No message returned";
+        messageEl.style.color = data.message ? "green" : "red";
+
+        if (data.message) {
+          document.getElementById("userForm").reset();
+        }
+      } catch (err) {
+        console.error("Fetch error:", err);
+        messageEl.textContent = "Error sending data. Check console.";
+        messageEl.style.color = "red";
+      }
+    });
+  </script>
+
 </body>
 </html>
